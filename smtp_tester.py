@@ -13,7 +13,7 @@ import ssl
 import sys
 import threading
 import tkinter as tk
-from tkinter import messagebox, scrolledtext, ttk
+from tkinter import filedialog, messagebox, scrolledtext, ttk
 from typing import Callable
 
 DEFAULT_PORTS = {
@@ -200,8 +200,12 @@ class SMTPTesterApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("SMTP Tester")
-        self.root.geometry("760x760")
-        self.root.minsize(640, 620)
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        width = min(780, max(640, screen_w - 80))
+        height = min(740, max(580, screen_h - 80))
+        self.root.geometry(f"{width}x{height}")
+        self.root.minsize(640, 560)
 
         self._events: queue.Queue[tuple[str, str]] = queue.Queue()
         self._busy = False
@@ -210,6 +214,7 @@ class SMTPTesterApp:
         self._build_styles()
         self._build_vars()
         self._build_ui()
+        self._append_log("Ready. Enter your SMTP server details and click 'Test Connection' or 'Send Test Email'.")
         self._poll_events()
 
     def _build_styles(self) -> None:
@@ -272,14 +277,14 @@ class SMTPTesterApp:
         self.status_var = tk.StringVar(value="Ready")
 
     def _build_ui(self) -> None:
-        container = ttk.Frame(self.root, padding=14)
+        container = ttk.Frame(self.root, padding=12)
         container.pack(fill="both", expand=True)
         container.columnconfigure(0, weight=1)
-        container.rowconfigure(4, weight=1)
+        container.rowconfigure(4, weight=1, minsize=160)
 
         # Header
         header = ttk.Frame(container)
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         header.columnconfigure(0, weight=1)
         ttk.Label(header, text="SMTP Tester", style="Title.TLabel").grid(row=0, column=0, sticky="w")
         ttk.Label(
@@ -300,20 +305,20 @@ class SMTPTesterApp:
         self.status_label.grid(row=0, column=1, rowspan=2, sticky="e")
 
         # SMTP Settings card
-        smtp_card = ttk.LabelFrame(container, text=" SMTP Server ", style="Card.TLabelframe", padding=12)
-        smtp_card.grid(row=1, column=0, sticky="ew", pady=(0, 10))
+        smtp_card = ttk.LabelFrame(container, text=" SMTP Server ", style="Card.TLabelframe", padding=10)
+        smtp_card.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         smtp_card.columnconfigure(1, weight=3)
         smtp_card.columnconfigure(3, weight=1)
 
-        ttk.Label(smtp_card, text="Server / Host:", style="Card.TLabel").grid(row=0, column=0, sticky="w", pady=4, padx=(0, 8))
-        ttk.Entry(smtp_card, textvariable=self.host_var).grid(row=0, column=1, sticky="ew", pady=4, padx=(0, 12))
+        ttk.Label(smtp_card, text="Server / Host:", style="Card.TLabel").grid(row=0, column=0, sticky="w", pady=3, padx=(0, 8))
+        ttk.Entry(smtp_card, textvariable=self.host_var).grid(row=0, column=1, sticky="ew", pady=3, padx=(0, 12))
 
-        ttk.Label(smtp_card, text="Port:", style="Card.TLabel").grid(row=0, column=2, sticky="w", pady=4, padx=(0, 8))
-        ttk.Entry(smtp_card, textvariable=self.port_var, width=10).grid(row=0, column=3, sticky="ew", pady=4)
+        ttk.Label(smtp_card, text="Port:", style="Card.TLabel").grid(row=0, column=2, sticky="w", pady=3, padx=(0, 8))
+        ttk.Entry(smtp_card, textvariable=self.port_var, width=10).grid(row=0, column=3, sticky="ew", pady=3)
 
-        ttk.Label(smtp_card, text="Security:", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=4, padx=(0, 8))
+        ttk.Label(smtp_card, text="Security:", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=3, padx=(0, 8))
         sec_frame = ttk.Frame(smtp_card, style="CardInner.TFrame")
-        sec_frame.grid(row=1, column=1, sticky="w", pady=4, padx=(0, 12))
+        sec_frame.grid(row=1, column=1, sticky="w", pady=3, padx=(0, 12))
         sec_combo = ttk.Combobox(
             sec_frame,
             textvariable=self.security_var,
@@ -331,15 +336,15 @@ class SMTPTesterApp:
             style="Card.TCheckbutton",
         ).pack(side="left", padx=(12, 0))
 
-        ttk.Label(smtp_card, text="Timeout (s):", style="Card.TLabel").grid(row=1, column=2, sticky="w", pady=4, padx=(0, 8))
-        ttk.Entry(smtp_card, textvariable=self.timeout_var, width=10).grid(row=1, column=3, sticky="ew", pady=4)
+        ttk.Label(smtp_card, text="Timeout (s):", style="Card.TLabel").grid(row=1, column=2, sticky="w", pady=3, padx=(0, 8))
+        ttk.Entry(smtp_card, textvariable=self.timeout_var, width=10).grid(row=1, column=3, sticky="ew", pady=3)
 
-        ttk.Label(smtp_card, text="Username:", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=4, padx=(0, 8))
-        ttk.Entry(smtp_card, textvariable=self.username_var).grid(row=2, column=1, columnspan=3, sticky="ew", pady=4)
+        ttk.Label(smtp_card, text="Username:", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=3, padx=(0, 8))
+        ttk.Entry(smtp_card, textvariable=self.username_var).grid(row=2, column=1, columnspan=3, sticky="ew", pady=3)
 
-        ttk.Label(smtp_card, text="Password:", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=4, padx=(0, 8))
+        ttk.Label(smtp_card, text="Password:", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=3, padx=(0, 8))
         pw_frame = ttk.Frame(smtp_card, style="CardInner.TFrame")
-        pw_frame.grid(row=3, column=1, columnspan=3, sticky="ew", pady=4)
+        pw_frame.grid(row=3, column=1, columnspan=3, sticky="ew", pady=3)
         pw_frame.columnconfigure(0, weight=1)
         self.password_entry = ttk.Entry(pw_frame, textvariable=self.password_var, show="•")
         self.password_entry.grid(row=0, column=0, sticky="ew")
@@ -355,30 +360,30 @@ class SMTPTesterApp:
             smtp_card,
             text="Leave username blank for unauthenticated relays. For Gmail/Outlook, use an app password.",
             style="Muted.TLabel",
-        ).grid(row=4, column=1, columnspan=3, sticky="w", pady=(2, 0))
+        ).grid(row=4, column=1, columnspan=3, sticky="w", pady=(1, 0))
 
         # Email card
-        mail_card = ttk.LabelFrame(container, text=" Test Email ", style="Card.TLabelframe", padding=12)
-        mail_card.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        mail_card = ttk.LabelFrame(container, text=" Test Email ", style="Card.TLabelframe", padding=10)
+        mail_card.grid(row=2, column=0, sticky="ew", pady=(0, 8))
         mail_card.columnconfigure(1, weight=1)
 
-        ttk.Label(mail_card, text="From:", style="Card.TLabel").grid(row=0, column=0, sticky="w", pady=4, padx=(0, 8))
+        ttk.Label(mail_card, text="From:", style="Card.TLabel").grid(row=0, column=0, sticky="w", pady=3, padx=(0, 8))
         from_row = ttk.Frame(mail_card, style="CardInner.TFrame")
-        from_row.grid(row=0, column=1, sticky="ew", pady=4)
+        from_row.grid(row=0, column=1, sticky="ew", pady=3)
         from_row.columnconfigure(0, weight=1)
         ttk.Entry(from_row, textvariable=self.from_var).grid(row=0, column=0, sticky="ew")
         ttk.Label(from_row, text="(defaults to Username)", style="Muted.TLabel").grid(row=0, column=1, padx=(8, 0))
 
-        ttk.Label(mail_card, text="To:", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=4, padx=(0, 8))
+        ttk.Label(mail_card, text="To:", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=3, padx=(0, 8))
         to_row = ttk.Frame(mail_card, style="CardInner.TFrame")
-        to_row.grid(row=1, column=1, sticky="ew", pady=4)
+        to_row.grid(row=1, column=1, sticky="ew", pady=3)
         to_row.columnconfigure(0, weight=1)
         ttk.Entry(to_row, textvariable=self.to_var).grid(row=0, column=0, sticky="ew")
         ttk.Label(to_row, text="(comma-separated)", style="Muted.TLabel").grid(row=0, column=1, padx=(8, 0))
 
-        ttk.Label(mail_card, text="Subject:", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=4, padx=(0, 8))
+        ttk.Label(mail_card, text="Subject:", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=3, padx=(0, 8))
         subj_row = ttk.Frame(mail_card, style="CardInner.TFrame")
-        subj_row.grid(row=2, column=1, sticky="ew", pady=4)
+        subj_row.grid(row=2, column=1, sticky="ew", pady=3)
         subj_row.columnconfigure(0, weight=1)
         ttk.Entry(subj_row, textvariable=self.subject_var).grid(row=0, column=0, sticky="ew")
         ttk.Checkbutton(
@@ -388,17 +393,17 @@ class SMTPTesterApp:
             style="Card.TCheckbutton",
         ).grid(row=0, column=1, padx=(10, 0))
 
-        ttk.Label(mail_card, text="Body:", style="Card.TLabel").grid(row=3, column=0, sticky="nw", pady=6, padx=(0, 8))
+        ttk.Label(mail_card, text="Body:", style="Card.TLabel").grid(row=3, column=0, sticky="nw", pady=4, padx=(0, 8))
         self.body_text = scrolledtext.ScrolledText(
             mail_card,
-            height=6,
+            height=4,
             wrap="word",
             font=("Segoe UI", 9),
             relief="solid",
             borderwidth=1,
             highlightthickness=0,
         )
-        self.body_text.grid(row=3, column=1, sticky="ew", pady=4)
+        self.body_text.grid(row=3, column=1, sticky="ew", pady=3)
         self.body_text.insert(
             "1.0",
             "Hello,\n\nThis is a test email sent from the Python SMTP Tester.\n",
@@ -406,7 +411,7 @@ class SMTPTesterApp:
 
         # Action bar
         actions = ttk.Frame(container)
-        actions.grid(row=3, column=0, sticky="ew", pady=(0, 10))
+        actions.grid(row=3, column=0, sticky="ew", pady=(0, 8))
 
         self.send_btn = ttk.Button(
             actions,
@@ -429,15 +434,26 @@ class SMTPTesterApp:
         self.copy_btn = ttk.Button(actions, text="Copy Log", command=self._copy_log)
         self.copy_btn.pack(side="right", padx=(0, 8))
 
-        # Log card
-        log_card = ttk.LabelFrame(container, text=" SMTP Debug Log ", style="Card.TLabelframe", padding=8)
+        self.save_btn = ttk.Button(actions, text="Save Log", command=self._save_log)
+        self.save_btn.pack(side="right", padx=(0, 8))
+
+        # Logs panel
+        log_card = ttk.LabelFrame(container, text=" SMTP Logs ", style="Card.TLabelframe", padding=8)
         log_card.grid(row=4, column=0, sticky="nsew")
         log_card.columnconfigure(0, weight=1)
-        log_card.rowconfigure(0, weight=1)
+        log_card.rowconfigure(1, weight=1)
+
+        log_header = ttk.Frame(log_card, style="CardInner.TFrame")
+        log_header.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        ttk.Label(
+            log_header,
+            text="Live SMTP protocol trace (AUTH credentials are automatically redacted).",
+            style="Muted.TLabel",
+        ).pack(side="left")
 
         self.log_text = scrolledtext.ScrolledText(
             log_card,
-            height=10,
+            height=9,
             wrap="word",
             state="disabled",
             bg="#0F172A",
@@ -446,7 +462,17 @@ class SMTPTesterApp:
             font=("Consolas", 9),
             relief="flat",
         )
-        self.log_text.grid(row=0, column=0, sticky="nsew")
+        self.log_text.grid(row=1, column=0, sticky="nsew")
+
+        # Color tags for readable logs
+        self.log_text.tag_configure("stamp", foreground="#64748B")
+        self.log_text.tag_configure("header", foreground="#93C5FD", font=("Consolas", 9, "bold"))
+        self.log_text.tag_configure("send", foreground="#38BDF8")
+        self.log_text.tag_configure("reply", foreground="#CBD5E1")
+        self.log_text.tag_configure("ok", foreground="#4ADE80")
+        self.log_text.tag_configure("warn", foreground="#FBBF24")
+        self.log_text.tag_configure("error", foreground="#F87171", font=("Consolas", 9, "bold"))
+        self.log_text.tag_configure("info", foreground="#E2E8F0")
 
     def _on_security_change(self, _event: object = None) -> None:
         sec = self.security_var.get()
@@ -471,10 +497,27 @@ class SMTPTesterApp:
         self.status_var.set(text)
         self.status_label.configure(bg=bg, fg=fg)
 
+    def _classify_log_tag(self, line: str) -> str:
+        if line.startswith("--- "):
+            return "header"
+        if line.startswith("ERROR:"):
+            return "error"
+        if line.startswith("Warning:"):
+            return "warn"
+        if "succeeded" in line or "sent successfully" in line:
+            return "ok"
+        if line.startswith("send:"):
+            return "send"
+        if line.startswith("reply:"):
+            return "reply"
+        return "info"
+
     def _append_log(self, line: str) -> None:
         stamp = dt.datetime.now().strftime("%H:%M:%S")
+        tag = self._classify_log_tag(line)
         self.log_text.configure(state="normal")
-        self.log_text.insert("end", f"[{stamp}] {line}\n")
+        self.log_text.insert("end", f"[{stamp}] ", "stamp")
+        self.log_text.insert("end", f"{line}\n", tag)
         self.log_text.see("end")
         self.log_text.configure(state="disabled")
 
@@ -482,6 +525,7 @@ class SMTPTesterApp:
         self.log_text.configure(state="normal")
         self.log_text.delete("1.0", "end")
         self.log_text.configure(state="disabled")
+        self._set_status("Log cleared", "neutral")
 
     def _copy_log(self) -> None:
         content = self.log_text.get("1.0", "end").strip()
@@ -490,6 +534,24 @@ class SMTPTesterApp:
         self.root.clipboard_clear()
         self.root.clipboard_append(content)
         self._set_status("Log copied", "neutral")
+
+    def _save_log(self) -> None:
+        content = self.log_text.get("1.0", "end").strip()
+        if not content:
+            messagebox.showinfo("Empty Log", "There are no logs to save yet.")
+            return
+        default_name = f"smtp-log-{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}.txt"
+        path = filedialog.asksaveasfilename(
+            title="Save SMTP Log",
+            defaultextension=".txt",
+            initialfile=default_name,
+            filetypes=[("Text files", "*.txt"), ("Log files", "*.log"), ("All files", "*.*")],
+        )
+        if not path:
+            return
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content + "\n")
+        self._set_status("Log saved", "ok")
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
