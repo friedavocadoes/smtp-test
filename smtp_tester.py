@@ -6,6 +6,7 @@ import base64
 from dataclasses import dataclass
 import datetime as dt
 from email.message import EmailMessage
+from pathlib import Path
 import queue
 import re
 import smtplib
@@ -196,10 +197,21 @@ def parse_recipients(raw: str) -> list[str]:
     return [addr.strip() for addr in raw.replace(";", ",").split(",") if addr.strip()]
 
 
+def _resource_path(relative_path: str) -> Path:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / relative_path
+
+
 class SMTPTesterApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("SMTP Tester")
+        icon_path = _resource_path("assets/icon.ico")
+        if icon_path.exists():
+            try:
+                self.root.iconbitmap(default=str(icon_path))
+            except Exception:
+                pass
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
         width = min(780, max(640, screen_w - 80))
