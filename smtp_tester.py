@@ -17,8 +17,8 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 from typing import Callable
 
 DEFAULT_PORTS = {
-    "STARTTLS": "587",
     "SSL/TLS": "465",
+    "STARTTLS": "587",
     "None": "25",
 }
 
@@ -209,7 +209,7 @@ class SMTPTesterApp:
 
         self._events: queue.Queue[tuple[str, str]] = queue.Queue()
         self._busy = False
-        self._last_auto_port = DEFAULT_PORTS["STARTTLS"]
+        self._last_auto_port = DEFAULT_PORTS["SSL/TLS"]
 
         self._build_styles()
         self._build_vars()
@@ -261,8 +261,8 @@ class SMTPTesterApp:
 
     def _build_vars(self) -> None:
         self.host_var = tk.StringVar()
-        self.port_var = tk.StringVar(value=DEFAULT_PORTS["STARTTLS"])
-        self.security_var = tk.StringVar(value="STARTTLS")
+        self.port_var = tk.StringVar(value=DEFAULT_PORTS["SSL/TLS"])
+        self.security_var = tk.StringVar(value="SSL/TLS")
         self.timeout_var = tk.StringVar(value="15")
         self.verify_tls_var = tk.BooleanVar(value=True)
         self.username_var = tk.StringVar()
